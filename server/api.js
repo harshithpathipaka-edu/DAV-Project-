@@ -112,4 +112,53 @@ async function repositoryAnalyticsHandler(request, response) {
   }
 }
 
-export { repositoryAnalyticsHandler, searchHandler, statusHandler };
+async function projectsHandler(request, response) {
+  if (request.method !== "GET") return methodNotAllowed(response);
+  const raw = typeof request.query.repos === "string" ? request.query.repos : "";
+  const requested = [...new Set(raw.split(",").map((item) => item.trim()).filter(Boolean))];
+
+  if (!requested.length) {
+    response.status(400).json({ error: "Add at least one repository as owner/name." });
+    return;
+  }
+  if (requested.length > 12) {
+    response.status(400).json({ error: "Request up to 12 repositories at a time." });
+    return;
+  }
+  const repositories = requested.map((item) => item.split("/"));
+  if (repositories.some(([owner, repo, extra]) => !owner || !repo || extra
+    || !/^[\w.-]{1,100}$/.test(owner) || !/^[\w.-]{1,100}$/.test(repo)
+    || owner === "." || owner === ".." || repo === "." || repo === "..")) {
+    response.status(400).json({ error: "Repository names must use the owner/name format." });
+    return;
+  }
+
+  try {
+    const results = await Promise.allSettled(repositories.map(async ([owner, repo]) => {
+      const data = await githubRequest(
+        `${githubApi}/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`,
+      );
+      if (data.private) throw Object.assign(new Error("Repository is private."), { status: 403 });
+      return {
+        fullName: data.full_name,
+        stars: data.stargazers_count,
+        forks: data.forks_count,
+        openIssues: data.open_issues_count,
+        language: data.language || "",
+        topics: data.topics || [],
+        pushedAt: data.pushed_at,
+        defaultBranch: data.default_branch,
+        archived: data.archived,
+      };
+    }));
+    const items = results.filter((result) => result.status === "fulfilled").map((result) => result.value);
+    if (!items.length) throw results[0]?.reason || new Error("GitHub did not return any repositories.");
+
+    response.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+    response.json({ items });
+  } catch (error) {
+    sendApiError(response, error);
+  }
+}
+
+export { projectsHandler, repositoryAnalyticsHandler, searchHandler, statusHandler };

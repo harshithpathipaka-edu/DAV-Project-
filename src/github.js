@@ -53,3 +53,8 @@ export async function fetchRepository(input, signal) {
 export async function fetchApiStatus(signal) {
   return request("/api/status", signal);
 }
+
+export async function fetchProjectStats(fullNames, signal) {
+  const params = new URLSearchParams({ repos: fullNames.join(",") });
+  return request(`/api/projects?${params}`, signal);
+}

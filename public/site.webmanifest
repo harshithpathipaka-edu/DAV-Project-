@@ -1,0 +1,17 @@
+{
+  "name": "HKPHub — Harshith Pathipaka",
+  "short_name": "HKPHub",
+  "description": "Student developer building useful apps for student life.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f2efe7",
+  "theme_color": "#f2efe7",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

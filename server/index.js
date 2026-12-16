@@ -3,7 +3,7 @@ import express from "express";
 import { rateLimit } from "express-rate-limit";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { repositoryAnalyticsHandler, searchHandler, statusHandler } from "./api.js";
+import { projectsHandler, repositoryAnalyticsHandler, searchHandler, statusHandler } from "./api.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;
@@ -22,6 +22,7 @@ const apiRateLimit = rateLimit({
 app.use("/api", apiRateLimit);
 
 app.get("/api/status", statusHandler);
+app.get("/api/projects", projectsHandler);
 app.get("/api/search", searchHandler);
 app.get("/api/repos/:owner/:repo/analytics", repositoryAnalyticsHandler);
 
